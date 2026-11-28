@@ -1,0 +1,289 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email in ['focosmelo@gmail.com', 'remymoba28@gmail.com'];
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['owner', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppUser(data) {
+      return data.keys().hasAll([
+          'id', 'fullName', 'phone', 'balanceUsd', 'totalEarnedUsd',
+          'referralCount', 'status', 'riskScore', 'deviceFingerprint',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'fullName', 'phone', 'balanceUsd', 'totalEarnedUsd',
+          'referralCount', 'status', 'blockReason', 'riskScore',
+          'deviceFingerprint', 'referredByUserId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20 && data.phone.matches('^\\+[0-9]{8,18}$')
+        && data.balanceUsd is number && data.balanceUsd >= 0 && data.balanceUsd <= 100000
+        && data.totalEarnedUsd is number && data.totalEarnedUsd >= 0 && data.totalEarnedUsd <= 500000
+        && data.referralCount is number && data.referralCount >= 0 && data.referralCount <= 100000
+        && data.status in ['active', 'flagged', 'blocked']
+        && (!('blockReason' in data) || (data.blockReason is string && data.blockReason.size() <= 300))
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100
+        && data.deviceFingerprint is string && data.deviceFingerprint.size() >= 3 && data.deviceFingerprint.size() <= 64
+        && (!('referredByUserId' in data) || (data.referredByUserId is string && data.referredByUserId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralRecord(data) {
+      return data.keys().hasAll([
+          'id', 'referrerId', 'referrerName', 'referredUserId', 'referredUserName',
+          'referredPhone', 'signupBonusUsd', 'taskBonusUsd', 'signupPaid',
+          'firstTaskCompleted', 'taskBonusPaid', 'fraudFlag', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'referrerId', 'referrerName', 'referredUserId', 'referredUserName',
+          'referredPhone', 'signupBonusUsd', 'taskBonusUsd', 'signupPaid',
+          'firstTaskCompleted', 'taskBonusPaid', 'fraudFlag', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.referrerId)
+        && data.referrerName is string && data.referrerName.size() >= 1 && data.referrerName.size() <= 100
+        && isValidId(data.referredUserId)
+        && data.referredUserName is string && data.referredUserName.size() >= 1 && data.referredUserName.size() <= 100
+        && data.referredPhone is string && data.referredPhone.size() >= 9 && data.referredPhone.size() <= 20 && data.referredPhone.matches('^\\+[0-9]{8,18}$')
+        && data.signupBonusUsd is number && data.signupBonusUsd >= 0 && data.signupBonusUsd <= 100
+        && data.taskBonusUsd is number && data.taskBonusUsd >= 0 && data.taskBonusUsd <= 500
+        && data.signupPaid is bool
+        && data.firstTaskCompleted is bool
+        && data.taskBonusPaid is bool
+        && data.fraudFlag in ['none', 'same_device', 'burst_signup', 'blocked']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWithdrawalRequest(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'phone', 'provider',
+          'amountUsd', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'phone', 'provider',
+          'amountUsd', 'status', 'rejectionReason', 'processedBy',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20 && data.phone.matches('^\\+[0-9]{8,18}$')
+        && data.provider in ['Orange Money', 'Airtel Money', 'M-Pesa']
+        && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 10000
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 300))
+        && (!('processedBy' in data) || (data.processedBy is string && data.processedBy.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEarningTask(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'rewardUsd', 'description',
+          'dailyLimit', 'completionsCount', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'category', 'rewardUsd', 'description',
+          'actionUrl', 'dailyLimit', 'completionsCount', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.category in ['video', 'survey', 'app_test']
+        && data.rewardUsd is number && data.rewardUsd > 0 && data.rewardUsd <= 100
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 400
+        && (!('actionUrl' in data) || (data.actionUrl is string && data.actionUrl.size() <= 300))
+        && data.dailyLimit is number && data.dailyLimit >= 1 && data.dailyLimit <= 1000000
+        && data.completionsCount is number && data.completionsCount >= 0 && data.completionsCount <= 10000000
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBroadcastNotification(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'messageFr', 'segment', 'recipientCount', 'sentBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'messageFr', 'messageLn', 'segment', 'recipientCount', 'sentBy', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.messageFr is string && data.messageFr.size() >= 5 && data.messageFr.size() <= 400
+        && (!('messageLn' in data) || (data.messageLn is string && data.messageLn.size() <= 400))
+        && data.segment in ['all', 'active', 'eligible_payout']
+        && data.recipientCount is number && data.recipientCount >= 0 && data.recipientCount <= 10000000
+        && data.sentBy is string && data.sentBy.size() >= 1 && data.sentBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll([
+          'signupBonusUsd', 'firstTaskBonusUsd', 'minWithdrawalUsd',
+          'usdToFcRate', 'maxAccountsPerDevice', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'signupBonusUsd', 'firstTaskBonusUsd', 'minWithdrawalUsd',
+          'usdToFcRate', 'maxAccountsPerDevice', 'updatedBy', 'updatedAt'
+        ])
+        && data.signupBonusUsd is number && data.signupBonusUsd >= 0 && data.signupBonusUsd <= 100
+        && data.firstTaskBonusUsd is number && data.firstTaskBonusUsd >= 0 && data.firstTaskBonusUsd <= 500
+        && data.minWithdrawalUsd is number && data.minWithdrawalUsd >= 1 && data.minWithdrawalUsd <= 1000
+        && data.usdToFcRate is number && data.usdToFcRate >= 100 && data.usdToFcRate <= 100000
+        && data.maxAccountsPerDevice is number && data.maxAccountsPerDevice >= 1 && data.maxAccountsPerDevice <= 20
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection Rules
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isBootstrappedAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(adminId) && isBootstrappedAdmin() && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isBootstrappedAdmin() && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+      allow delete: if isValidId(adminId) && isBootstrappedAdmin() && adminId != request.auth.uid;
+    }
+
+    match /app_users/{userId} {
+      allow get: if isValidId(userId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidAppUser(incoming())
+        && incoming().id == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isAdmin() && isValidAppUser(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'blockReason', 'riskScore', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['balanceUsd', 'totalEarnedUsd', 'referralCount', 'updatedAt'])
+        );
+      allow delete: if isValidId(userId) && isBootstrappedAdmin();
+    }
+
+    match /referrals/{referralId} {
+      allow get: if isValidId(referralId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(referralId) && isAdmin() && isValidReferralRecord(incoming())
+        && incoming().id == referralId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(referralId) && isAdmin() && isValidReferralRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().referrerId == existing().referrerId
+        && incoming().referredUserId == existing().referredUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['firstTaskCompleted', 'taskBonusPaid', 'fraudFlag', 'updatedAt']);
+      allow delete: if isValidId(referralId) && isBootstrappedAdmin();
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(withdrawalId) && isAdmin() && isValidWithdrawalRequest(incoming())
+        && incoming().id == withdrawalId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(withdrawalId) && isAdmin() && isValidWithdrawalRequest(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().amountUsd == existing().amountUsd
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().status == 'pending' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rejectionReason', 'processedBy', 'updatedAt']))
+          || (isBootstrappedAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rejectionReason', 'processedBy', 'updatedAt']))
+        );
+      allow delete: if isValidId(withdrawalId) && isBootstrappedAdmin();
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(taskId) && isAdmin() && isValidEarningTask(incoming())
+        && incoming().id == taskId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(taskId) && isAdmin() && isValidEarningTask(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'rewardUsd', 'description', 'actionUrl', 'dailyLimit', 'completionsCount', 'active', 'updatedAt']);
+      allow delete: if isValidId(taskId) && isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(notificationId) && isAdmin() && isValidBroadcastNotification(incoming())
+        && incoming().id == notificationId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(notificationId) && isBootstrappedAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(settingId) && isAdmin() && isValidPlatformSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isAdmin() && isValidPlatformSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['signupBonusUsd', 'firstTaskBonusUsd', 'minWithdrawalUsd', 'usdToFcRate', 'maxAccountsPerDevice', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+  }
+}

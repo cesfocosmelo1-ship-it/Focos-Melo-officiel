@@ -1,0 +1,447 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account for CashInvite Kinshasa.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Mobile user profile in CashInvite Kinshasa.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^\\+[0-9]{8,18}$"
+        },
+        "balanceUsd": {
+          "type": "number"
+        },
+        "totalEarnedUsd": {
+          "type": "number"
+        },
+        "referralCount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "flagged", "blocked"]
+        },
+        "blockReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "riskScore": {
+          "type": "number"
+        },
+        "deviceFingerprint": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "referredByUserId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "phone",
+        "balanceUsd",
+        "totalEarnedUsd",
+        "referralCount",
+        "status",
+        "riskScore",
+        "deviceFingerprint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Tracks who invited whom and the 1 USD signup + 4 USD first-task split.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referrerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referrerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "referredUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredUserName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "referredPhone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^\\+[0-9]{8,18}$"
+        },
+        "signupBonusUsd": {
+          "type": "number"
+        },
+        "taskBonusUsd": {
+          "type": "number"
+        },
+        "signupPaid": {
+          "type": "boolean"
+        },
+        "firstTaskCompleted": {
+          "type": "boolean"
+        },
+        "taskBonusPaid": {
+          "type": "boolean"
+        },
+        "fraudFlag": {
+          "type": "string",
+          "enum": ["none", "same_device", "burst_signup", "blocked"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "referrerId",
+        "referrerName",
+        "referredUserId",
+        "referredUserName",
+        "referredPhone",
+        "signupBonusUsd",
+        "taskBonusUsd",
+        "signupPaid",
+        "firstTaskCompleted",
+        "taskBonusPaid",
+        "fraudFlag",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Mobile Money withdrawal request for Orange Money, Airtel Money, or M-Pesa.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^\\+[0-9]{8,18}$"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["Orange Money", "Airtel Money", "M-Pesa"]
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "rejectionReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "processedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "phone",
+        "provider",
+        "amountUsd",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EarningTask": {
+      "title": "EarningTask",
+      "description": "Task configured by admin for mobile users to earn rewards.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["video", "survey", "app_test"]
+        },
+        "rewardUsd": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "actionUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "dailyLimit": {
+          "type": "number"
+        },
+        "completionsCount": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "rewardUsd",
+        "description",
+        "dailyLimit",
+        "completionsCount",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BroadcastNotification": {
+      "title": "BroadcastNotification",
+      "description": "Push notification broadcast sent by the admin to mobile users.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "messageFr": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "messageLn": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "segment": {
+          "type": "string",
+          "enum": ["all", "active", "eligible_payout"]
+        },
+        "recipientCount": {
+          "type": "number"
+        },
+        "sentBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "messageFr",
+        "segment",
+        "recipientCount",
+        "sentBy",
+        "createdAt"
+      ]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global reward and withdrawal configuration controlled by the boss.",
+      "type": "object",
+      "properties": {
+        "signupBonusUsd": {
+          "type": "number"
+        },
+        "firstTaskBonusUsd": {
+          "type": "number"
+        },
+        "minWithdrawalUsd": {
+          "type": "number"
+        },
+        "usdToFcRate": {
+          "type": "number"
+        },
+        "maxAccountsPerDevice": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "signupBonusUsd",
+        "firstTaskBonusUsd",
+        "minWithdrawalUsd",
+        "usdToFcRate",
+        "maxAccountsPerDevice",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts."
+    },
+    "/app_users/{userId}": {
+      "schema": { "$ref": "#/entities/AppUser" },
+      "description": "Mobile app users with phone numbers, balances, and anti-fraud status."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Referral pairs showing 1 USD signup and 4 USD task bonus progression."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Orange Money, Airtel Money, and M-Pesa withdrawal queue."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/EarningTask" },
+      "description": "Available earning tasks managed by admin."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/BroadcastNotification" },
+      "description": "Broadcast notifications sent to mobile users."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Global reward and withdrawal threshold settings."
+    }
+  }
+}

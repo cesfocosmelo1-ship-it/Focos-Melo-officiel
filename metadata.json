@@ -1,0 +1,6 @@
+{
+  "name": "CashInvite Kinshasa — Console Patron",
+  "description": "Tableau de bord administrateur sécurisé pour gérer CashInvite Kinshasa : utilisateurs, parrainages (1 $ + 4 $), retraits Orange Money, Airtel Money, M-Pesa, anti-fraude, tâches et notifications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
